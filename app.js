@@ -388,4 +388,4 @@ function guardarReporte(e) {
     alert('Reporte registrado correctamente.');
     // Redirigir a la confirmación
     window.location.href = 'reporte_exitoso.html';
-}}
+}
