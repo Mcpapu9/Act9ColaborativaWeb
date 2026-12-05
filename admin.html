@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vía Segura - Administrador</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+    <header>
+        <div>
+            <strong>Vía Segura - Administrador</strong>
+        </div>
+        <button type="button" id="btnSalir" class="btn btn-outline">
+            Cerrar sesión
+        </button>
+    </header>
+    <div class="container-center">
+        <div class="card card-wide">
+            <div class="logo-container">
+                <img src="img/viasegura.png"
+                     alt="Logo Vía Segura"
+                     class="logo-img">
+            </div>
+            <h2>Panel de Administración</h2>
+            <p>
+                Bienvenido:
+                <strong id="infoUsuario"></strong>
+            </p>
+            <hr>
+            <h3>Reportes registrados</h3>
+            <p>
+                Aquí puedes consultar y administrar los incidentes
+                registrados por los clientes.
+            </p>
+            <div style="overflow-x: auto;">
+                <table id="tablaReportes" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th>Folio</th>
+                            <th>Cliente</th>
+                            <th>Tipo</th>
+                            <th>Fecha</th>
+                            <th>Ubicación</th>
+                            <th>Descripción</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaReportes">
+                    </tbody>
+                </table>
+            </div>
+            <hr>
+            <h3>Clientes registrados</h3>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Teléfono</th>
+                            <th>Correo</th>
+                            <th>Rol</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaUsuarios">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script src="js/funciones.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            protegerRuta('Administrador');
+            mostrarReportesAdmin();
+            mostrarUsuariosAdmin();
+            document.getElementById('btnSalir')
+                .addEventListener('click', cerrarSesion);
+        });
+    </script>
+</body>
+</html>
