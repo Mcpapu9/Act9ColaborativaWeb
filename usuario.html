@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vía Segura - Panel de Cliente</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+    <header>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <img src="img/viasegura.png" alt="Logo Vía Segura" style="width: 30px; height: 30px; object-fit: contain;">
+            <span style="font-weight: bold; font-size: 1.1rem;">Vía Segura</span>
+        </div>
+
+        <div class="header-actions">
+            <span id="infoUsuario" class="user-badge">Cliente</span>
+            <button type="button" class="btn btn-primary btn-inline" onclick="cerrarSesion()">
+                Cerrar sesión
+            </button>
+        </div>
+    </header>
+
+    <main class="container-center">
+        <section class="card panel-card" aria-labelledby="saludoCliente">
+            <div class="panel-header">
+                <div>
+                    <h1 id="saludoCliente">Hola, <span id="nombreUsuario">Usuario</span></h1>
+                    <p style="color: var(--text-muted); font-size: 0.95rem;">
+                        Gestiona tus reportes ciudadanos desde esta vista.
+                    </p>
+                </div>
+                <span class="status-pill">Cuenta activa</span>
+            </div>
+
+            <div class="panel-actions">
+                <a href="reportar.html" class="btn btn-primary">Registrar nuevo reporte</a>
+                <a href="inicio.html" class="btn btn-outline">Ir al inicio</a>
+            </div>
+
+            <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border);">
+                <h2 style="text-align: left; font-size: 1.15rem; margin-bottom: 6px;">Mis incidentes reportados</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Consulta el historial y estatus de los reportes realizados con tu cuenta.
+                </p>
+                <div class="table-wrapper">
+                    <table class="data-table" id="tablaReportesCliente">
+                        <thead>
+                            <tr>
+                                <th>Folio</th>
+                                <th>Tipo</th>
+                                <th>Fecha</th>
+                                <th>Ubicación</th>
+                                <th>Descripción</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listaReportesCliente"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            protegerRuta('Cliente');
+            mostrarBienvenidaCliente();
+            cargarDatosPersona();
+            mostrarReportesCliente();
+        });
+    </script>
+</body>
+</html>

@@ -46,7 +46,7 @@ body {
 }
 
 .card-wide {
-  max-width: 800px;
+  max-width: 960px;
 }
 
 h1, h2 {
@@ -174,4 +174,172 @@ header a {
   height: auto;
   display: block;
   margin: 0 auto;
+}
+
+/* Utilidades para botones compactos y alineación */
+.btn-inline {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.user-badge {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.12);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-card {
+  max-width: 960px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-header h1,
+.panel-header p {
+  text-align: left;
+  margin-bottom: 4px;
+}
+
+.status-pill {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #065f46;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.panel-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.panel-actions .btn {
+  width: auto;
+}
+
+/* Tablas de reportes y usuarios */
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.data-table thead th {
+  background-color: var(--bg);
+  color: var(--primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.empty-row {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 20px 12px !important;
+}
+
+.actions-cell {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-sm {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  border-radius: 6px;
+}
+
+.btn-danger {
+  background-color: #dc2626;
+  color: white;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #065f46;
+}
+
+.status-pendiente {
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #92400e;
+}
+
+.status-cerrado {
+  background-color: rgba(100, 116, 139, 0.16);
+  color: #334155;
+}
+
+/* Modal para editar reporte (Admin) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.modal-overlay.is-open {
+  display: flex;
+}
+
+.modal-card {
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
 }

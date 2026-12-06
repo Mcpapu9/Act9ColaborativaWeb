@@ -7,103 +7,128 @@ const base = [
     }
 ];
 
+function obtenerJSONStorage(storage, clave, valorPorDefecto) {
+    try {
+        const raw = storage.getItem(clave);
+        if (!raw) return valorPorDefecto;
+        const parsed = JSON.parse(raw);
+        return parsed ?? valorPorDefecto;
+    } catch (error) {
+        console.error(`Error al leer "${clave}" desde storage:`, error);
+        return valorPorDefecto;
+    }
+}
+
 // Registrar un nuevo cliente
 function registrarPersona(e) {
     e.preventDefault();
 
-    // Obtener los datos del formulario
     const nombre = document.getElementById('nombre').value.trim();
     const telefono = document.getElementById('telefono').value.trim();
     const correo = document.getElementById('correo').value.trim();
     const password = document.getElementById('pass').value.trim();
 
-    // Obtener usuarios guardados
-    let usuarios = JSON.parse(
-        localStorage.getItem('usuarios')
-    ) || [];
+    let usuarios = obtenerJSONStorage(localStorage, 'usuarios', []);
 
-    // Comprobar si el correo ya existe
-    const existe = usuarios.find(u => u.user === correo);
-
+    const existe = usuarios.find(u => u.user === correo || u.correo === correo);
     if (existe) {
         alert('Este correo ya está registrado.');
         return;
     }
 
-    // Crear el nuevo cliente
     const nuevoUsuario = {
         user: correo,
         password: password,
         rol: 'Cliente',
-        url: 'per.html',
+        url: 'usuario.html',
         nombre: nombre,
         telefono: telefono,
         correo: correo
     };
 
-    // Agregar al arreglo
     usuarios.push(nuevoUsuario);
-
-    // Guardar en localStorage
-    localStorage.setItem(
-        'usuarios',
-        JSON.stringify(usuarios)
-    );
+    localStorage.setItem('usuarios', JSON.stringify(usuarios));
 
     alert('Cuenta creada correctamente.');
-
     window.location.href = 'index.html';
+}
+
+function obtenerNombreUsuario(sesion) {
+    if (!sesion) return 'Usuario';
+
+    if (sesion.nombre && sesion.nombre.trim()) {
+        return sesion.nombre.trim();
+    }
+
+    const referencia = sesion.correo || sesion.user;
+    if (referencia) {
+        const usuarios = obtenerJSONStorage(localStorage, 'usuarios', []);
+        const encontrado = usuarios.find(
+            u => u.correo === referencia || u.user === referencia
+        );
+        if (encontrado && encontrado.nombre && encontrado.nombre.trim()) {
+            return encontrado.nombre.trim();
+        }
+    }
+
+    return 'Usuario';
+}
+
+function mostrarBienvenidaCliente() {
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
+    if (!sesion) return;
+
+    const nombreReal = obtenerNombreUsuario(sesion);
+    const nombreLimpio = (!nombreReal || nombreReal.includes('@')) ? 'Usuario' : nombreReal;
+
+    const elNombre = document.getElementById('nombreUsuario');
+    if (elNombre) {
+        elNombre.textContent = nombreLimpio;
+    }
+
+    const infoUsuario = document.getElementById('infoUsuario');
+    if (infoUsuario) {
+        infoUsuario.textContent = nombreLimpio !== 'Usuario'
+            ? nombreLimpio
+            : (sesion.rol || 'Cliente');
+    }
 }
 
 // Iniciar sesión
 function iniciarSesion(e) {
     e.preventDefault();
 
-    // Obtener datos del formulario
     const inputUser = document.getElementById('inputUser').value.trim();
     const inputPass = document.getElementById('inputPass').value.trim();
     const errorMsg = document.getElementById('errorMsg');
 
-    // Obtener clientes registrados
-    const usuarios = JSON.parse(
-        localStorage.getItem('usuarios')
-    ) || [];
-
-    // Unir administrador y clientes
+    const usuarios = obtenerJSONStorage(localStorage, 'usuarios', []);
     const todosLosUsuarios = [...base, ...usuarios];
 
-    // Buscar usuario y contraseña
     const usuarioAutenticado = todosLosUsuarios.find(
         u => u.user === inputUser && u.password === inputPass
     );
 
     if (usuarioAutenticado) {
+        if (errorMsg) {
+            errorMsg.classList.add('d-none');
+        }
 
-        errorMsg.classList.add('d-none');
-
-        // Guardar sesión
         sessionStorage.setItem(
             'sessionActiva',
             JSON.stringify(usuarioAutenticado)
         );
 
-        // Registrar el acceso
         registrarAcceso();
-
-        // Redirigir según el tipo de usuario
         window.location.href = usuarioAutenticado.url;
-
-    } else {
-
+    } else if (errorMsg) {
         errorMsg.classList.remove('d-none');
     }
-} // Aquí termina iniciarSesion()
+}
 
 // Evitar que un usuario con sesión activa vuelva al login
 function saltarLoginSiAutenticado() {
-    const sesion = JSON.parse(
-        sessionStorage.getItem('sessionActiva')
-    );
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
 
     if (sesion && sesion.url) {
         alert('Ya tienes una sesión iniciada como ' + sesion.rol);
@@ -113,42 +138,32 @@ function saltarLoginSiAutenticado() {
 
 // Proteger las páginas según el tipo de usuario
 function protegerRuta(rolEsperado) {
-    const rawSesion = sessionStorage.getItem('sessionActiva');
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
 
-    // Comprobar si existe una sesión
-    if (!rawSesion) {
+    if (!sesion || !sesion.rol) {
         window.location.href = 'index.html';
         return;
     }
 
-    const sesion = JSON.parse(rawSesion);
-
-    // Comprobar si el usuario tiene el rol correcto
-    if (!sesion || sesion.rol !== rolEsperado) {
+    if (rolEsperado && sesion.rol !== rolEsperado) {
         window.location.href = 'index.html';
         return;
     }
 
-    // Mostrar información del usuario
     const infoUsuario = document.getElementById('infoUsuario');
-
     if (infoUsuario) {
-        infoUsuario.textContent =
-            `${sesion.user} (${sesion.rol})`;
+        const nombreReal = obtenerNombreUsuario(sesion);
+        infoUsuario.textContent = (!nombreReal.includes('@') && nombreReal !== 'Usuario')
+            ? nombreReal
+            : sesion.rol;
     }
 }
 
 // Registrar el acceso del usuario
 function registrarAcceso() {
+    let historial = obtenerJSONStorage(sessionStorage, 'historialAccesos', []);
 
-    // Obtener historial
-    let historial = JSON.parse(
-        sessionStorage.getItem('historialAccesos')
-    ) || [];
-
-    // Obtener fecha y hora
     const fecha = new Date();
-
     const fechaHora = fecha.getFullYear() + '-' +
         String(fecha.getMonth() + 1).padStart(2, '0') + '-' +
         String(fecha.getDate()).padStart(2, '0') + ' ' +
@@ -156,17 +171,11 @@ function registrarAcceso() {
         String(fecha.getMinutes()).padStart(2, '0') + ':' +
         String(fecha.getSeconds()).padStart(2, '0');
 
-    // Crear registro
     const numeroAcceso = historial.length + 1;
     const nuevoAcceso = `Acceso ${numeroAcceso}: ${fechaHora}`;
 
     historial.push(nuevoAcceso);
-
-    // Guardar historial
-    sessionStorage.setItem(
-        'historialAccesos',
-        JSON.stringify(historial)
-    );
+    sessionStorage.setItem('historialAccesos', JSON.stringify(historial));
 }
 
 // Cerrar sesión
@@ -183,13 +192,9 @@ function cerrarSesion() {
 
 // Cargar los datos del cliente
 function cargarDatosPersona() {
-    const sesion = JSON.parse(
-        sessionStorage.getItem('sessionActiva')
-    );
-
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
     if (!sesion) return;
 
-    // Comprobar que los campos existan
     const nombre = document.getElementById('nombre');
     const apellidos = document.getElementById('apellidos');
     const telefono = document.getElementById('telefono');
@@ -200,15 +205,12 @@ function cargarDatosPersona() {
     if (nombre) {
         nombre.value = partes.shift() || '';
     }
-
     if (apellidos) {
         apellidos.value = partes.join(' ');
     }
-
     if (telefono) {
         telefono.value = sesion.telefono || '';
     }
-
     if (correo) {
         correo.value = sesion.correo || sesion.user;
     }
@@ -219,7 +221,6 @@ let ubicacionSeleccionada = null;
 
 // Buscar ubicación mediante la API de OpenStreetMap
 async function buscarUbicacion() {
-
     const direccion = document.getElementById('direccion').value.trim();
     const resultado = document.getElementById('resultadoUbicacion');
 
@@ -231,16 +232,13 @@ async function buscarUbicacion() {
     resultado.textContent = 'Buscando ubicación...';
 
     try {
-        // Consultar la API
         const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(direccion)}&countrycodes=mx&limit=1`;
-
         const respuesta = await fetch(url);
 
         if (!respuesta.ok) {
             throw new Error('Error al consultar la API');
         }
 
-        // Convertir respuesta a JSON
         const datos = await respuesta.json();
 
         if (datos.length === 0) {
@@ -249,88 +247,301 @@ async function buscarUbicacion() {
             return;
         }
 
-        // Obtener el primer resultado
         const lugar = datos[0];
-
         ubicacionSeleccionada = {
             direccion: lugar.display_name,
             latitud: lugar.lat,
             longitud: lugar.lon
         };
 
-        // Mostrar resultado en el DOM
-        resultado.textContent =
-            'Ubicación encontrada: ' + lugar.display_name;
-
+        resultado.textContent = 'Ubicación encontrada: ' + lugar.display_name;
     } catch (error) {
-
-        resultado.textContent =
-            'No se pudo consultar la ubicación. Intenta nuevamente.';
-
+        resultado.textContent = 'No se pudo consultar la ubicación. Intenta nuevamente.';
         console.error(error);
     }
 }
 
-// Guardar un nuevo reporte
+// Guardar un nuevo reporte (fecha y hora generadas automáticamente)
 function guardarReporte(e) {
     e.preventDefault();
 
-    // Obtener datos del formulario
     const nombre = document.getElementById('nombre').value.trim();
     const apellidos = document.getElementById('apellidos').value.trim();
     const telefono = document.getElementById('telefono').value.trim();
     const correo = document.getElementById('correo').value.trim();
-    const fecha = document.getElementById('fecha').value;
     const tipo = document.getElementById('tipo').value;
     const descripcion = document.getElementById('descripcion').value.trim();
 
-    // Comprobar que se haya buscado la ubicación
     if (!ubicacionSeleccionada) {
         alert('Primero debes buscar la ubicación del incidente.');
         return;
     }
 
-    // Obtener reportes guardados
-    let reportes = JSON.parse(
-        localStorage.getItem('reportes')
-    ) || [];
-
-    // Obtener usuario de la sesión
-    const sesion = JSON.parse(
-        sessionStorage.getItem('sessionActiva')
-    );
+    const reportes = obtenerJSONStorage(localStorage, 'reportes', []);
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
 
     if (!sesion || sesion.rol !== 'Cliente') {
         alert('Debes iniciar sesión como cliente.');
         return;
     }
 
-    // Crear nuevo reporte
+    const ahora = new Date();
+    const folio = '#VS-' + ahora.getTime().toString(36).toUpperCase().slice(-7);
+    const fechaSistema = ahora.toLocaleString('es-MX', {
+        dateStyle: 'short',
+        timeStyle: 'short'
+    });
+
     const nuevoReporte = {
-        id: Date.now(),
+        id: ahora.getTime(),
+        folio: folio,
         nombre: nombre,
         apellidos: apellidos,
         telefono: telefono,
         correo: correo,
-        fecha: fecha,
+        fecha: fechaSistema,
         tipo: tipo,
         descripcion: descripcion,
-        ubicacion: ubicacionSeleccionada,
+        ubicacion: ubicacionSeleccionada, // { direccion, latitud, longitud }
         usuario: sesion.user,
-        estado: 'Pendiente',
-        fechaRegistro: new Date().toLocaleString()
+        estado: 'En proceso',
+        fechaRegistro: fechaSistema
     };
-    // Agregar reporte al arreglo
+
     reportes.push(nuevoReporte);
+    localStorage.setItem('reportes', JSON.stringify(reportes));
+    sessionStorage.setItem('ultimoReporte', JSON.stringify(nuevoReporte));
 
-    // Guardar en localStorage
-    localStorage.setItem(
-        'reportes',
-        JSON.stringify(reportes)
-    );
-
-    alert('Reporte registrado correctamente.');
-
-    // Redirigir a la confirmación
     window.location.href = 'reporte_exitoso.html';
+}
+
+const TIPOS_INCIDENTE = {
+    robo: 'Robo o asalto',
+    vandalismo: 'Vandalismo / Daños',
+    accidente: 'Accidente vial',
+    sospechoso: 'Actividad sospechosa',
+    otro: 'Otro'
+};
+
+function formatearUbicacion(ubicacion) {
+    if (!ubicacion) return '—';
+    if (typeof ubicacion === 'object') {
+        return ubicacion.direccion || '—';
+    }
+    return String(ubicacion);
+}
+
+function crearCeldaTexto(texto) {
+    const td = document.createElement('td');
+    td.textContent = texto || '—';
+    return td;
+}
+
+function crearCeldaEstado(estado) {
+    const td = document.createElement('td');
+    const badge = document.createElement('span');
+    const textoEstado = estado || 'En proceso';
+    badge.className = 'status-badge';
+    if (textoEstado === 'Pendiente') {
+        badge.classList.add('status-pendiente');
+    } else if (textoEstado === 'Cerrado') {
+        badge.classList.add('status-cerrado');
+    }
+    badge.textContent = textoEstado;
+    td.appendChild(badge);
+    return td;
+}
+
+function crearFilaVacia(colspan, mensaje) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = colspan;
+    td.className = 'empty-row';
+    td.textContent = mensaje;
+    tr.appendChild(td);
+    return tr;
+}
+
+// Mostrar solo los reportes del cliente autenticado (solo consulta)
+function mostrarReportesCliente() {
+    const tbody = document.getElementById('listaReportesCliente');
+    if (!tbody) return;
+
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
+    if (!sesion || sesion.rol !== 'Cliente') return;
+
+    const reportes = obtenerJSONStorage(localStorage, 'reportes', []);
+    const misReportes = reportes
+        .filter(r => r.usuario === sesion.user || (sesion.correo && r.correo === sesion.correo))
+        .slice()
+        .reverse();
+
+    tbody.innerHTML = '';
+
+    if (misReportes.length === 0) {
+        tbody.appendChild(crearFilaVacia(6, 'Aún no has registrado reportes.'));
+        return;
+    }
+
+    misReportes.forEach(reporte => {
+        const tr = document.createElement('tr');
+        tr.appendChild(crearCeldaTexto(reporte.folio || ('#' + reporte.id)));
+        tr.appendChild(crearCeldaTexto(TIPOS_INCIDENTE[reporte.tipo] || reporte.tipo));
+        tr.appendChild(crearCeldaTexto(reporte.fechaRegistro || reporte.fecha));
+        tr.appendChild(crearCeldaTexto(formatearUbicacion(reporte.ubicacion)));
+        tr.appendChild(crearCeldaTexto(reporte.descripcion));
+        tr.appendChild(crearCeldaEstado(reporte.estado));
+        tbody.appendChild(tr);
+    });
+}
+
+// Mostrar todos los reportes en el panel de administrador (con editar y borrar)
+function mostrarReportesAdmin() {
+    const tbody = document.getElementById('listaReportes');
+    if (!tbody) return;
+
+    const reportes = obtenerJSONStorage(localStorage, 'reportes', []).slice().reverse();
+    tbody.innerHTML = '';
+
+    if (reportes.length === 0) {
+        tbody.appendChild(crearFilaVacia(8, 'No hay reportes registrados todavía.'));
+        return;
+    }
+
+    reportes.forEach(reporte => {
+        const tr = document.createElement('tr');
+        const nombreCompleto = `${reporte.nombre || ''} ${reporte.apellidos || ''}`.trim();
+
+        tr.appendChild(crearCeldaTexto(reporte.folio || ('#' + reporte.id)));
+        tr.appendChild(crearCeldaTexto(nombreCompleto || reporte.usuario));
+        tr.appendChild(crearCeldaTexto(TIPOS_INCIDENTE[reporte.tipo] || reporte.tipo));
+        tr.appendChild(crearCeldaTexto(reporte.fechaRegistro || reporte.fecha));
+        tr.appendChild(crearCeldaTexto(formatearUbicacion(reporte.ubicacion)));
+        tr.appendChild(crearCeldaTexto(reporte.descripcion));
+        tr.appendChild(crearCeldaEstado(reporte.estado));
+
+        const tdAcciones = document.createElement('td');
+        const contenedorAcciones = document.createElement('div');
+        contenedorAcciones.className = 'actions-cell';
+
+        const btnEditar = document.createElement('button');
+        btnEditar.type = 'button';
+        btnEditar.className = 'btn btn-secondary btn-sm';
+        btnEditar.textContent = 'Editar';
+        btnEditar.addEventListener('click', () => abrirModalEdicion(reporte.id));
+
+        const btnBorrar = document.createElement('button');
+        btnBorrar.type = 'button';
+        btnBorrar.className = 'btn btn-danger btn-sm';
+        btnBorrar.textContent = 'Borrar';
+        btnBorrar.addEventListener('click', () => eliminarReporte(reporte.id));
+
+        contenedorAcciones.appendChild(btnEditar);
+        contenedorAcciones.appendChild(btnBorrar);
+        tdAcciones.appendChild(contenedorAcciones);
+        tr.appendChild(tdAcciones);
+
+        tbody.appendChild(tr);
+    });
+}
+
+function abrirModalEdicion(id) {
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
+    if (!sesion || sesion.rol !== 'Administrador') return;
+
+    const reportes = obtenerJSONStorage(localStorage, 'reportes', []);
+    const reporte = reportes.find(r => String(r.id) === String(id));
+    if (!reporte) return;
+
+    document.getElementById('editReporteId').value = reporte.id;
+    const selectTipo = document.getElementById('editTipo');
+    selectTipo.value = reporte.tipo || 'otro';
+    if (selectTipo.selectedIndex === -1) {
+        selectTipo.value = 'otro';
+    }
+    document.getElementById('editDireccion').value = formatearUbicacion(reporte.ubicacion) === '—'
+        ? ''
+        : formatearUbicacion(reporte.ubicacion);
+    document.getElementById('editDescripcion').value = reporte.descripcion || '';
+    document.getElementById('editEstado').value = reporte.estado || 'En proceso';
+
+    const modal = document.getElementById('modalEditarReporte');
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+}
+
+function cerrarModalEdicion() {
+    const modal = document.getElementById('modalEditarReporte');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+function guardarEdicionReporte(e) {
+    e.preventDefault();
+
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
+    if (!sesion || sesion.rol !== 'Administrador') return;
+
+    const id = document.getElementById('editReporteId').value;
+    const tipo = document.getElementById('editTipo').value;
+    const direccion = document.getElementById('editDireccion').value.trim();
+    const descripcion = document.getElementById('editDescripcion').value.trim();
+    const estado = document.getElementById('editEstado').value;
+
+    const reportes = obtenerJSONStorage(localStorage, 'reportes', []);
+    const indice = reportes.findIndex(r => String(r.id) === String(id));
+    if (indice === -1) return;
+
+    const actual = reportes[indice];
+    const nuevaUbicacion = (actual.ubicacion && typeof actual.ubicacion === 'object')
+        ? { ...actual.ubicacion, direccion: direccion }
+        : direccion;
+
+    reportes[indice] = {
+        ...actual,
+        tipo: tipo,
+        ubicacion: nuevaUbicacion,
+        descripcion: descripcion,
+        estado: estado
+    };
+
+    localStorage.setItem('reportes', JSON.stringify(reportes));
+    cerrarModalEdicion();
+    mostrarReportesAdmin();
+}
+
+function eliminarReporte(id) {
+    const sesion = obtenerJSONStorage(sessionStorage, 'sessionActiva', null);
+    if (!sesion || sesion.rol !== 'Administrador') return;
+
+    if (!confirm('¿Estás seguro de eliminar este reporte?')) return;
+
+    const reportes = obtenerJSONStorage(localStorage, 'reportes', []);
+    const actualizados = reportes.filter(r => String(r.id) !== String(id));
+    localStorage.setItem('reportes', JSON.stringify(actualizados));
+    mostrarReportesAdmin();
+}
+
+// Mostrar clientes registrados en el panel de administrador
+function mostrarUsuariosAdmin() {
+    const tbody = document.getElementById('listaUsuarios');
+    if (!tbody) return;
+
+    const usuarios = obtenerJSONStorage(localStorage, 'usuarios', []);
+    tbody.innerHTML = '';
+
+    if (usuarios.length === 0) {
+        tbody.appendChild(crearFilaVacia(4, 'No hay clientes registrados.'));
+        return;
+    }
+
+    usuarios.forEach(usuario => {
+        const tr = document.createElement('tr');
+        tr.appendChild(crearCeldaTexto(usuario.nombre || usuario.user));
+        tr.appendChild(crearCeldaTexto(usuario.telefono));
+        tr.appendChild(crearCeldaTexto(usuario.correo || usuario.user));
+        tr.appendChild(crearCeldaTexto(usuario.rol || 'Cliente'));
+        tbody.appendChild(tr);
+    });
 }
